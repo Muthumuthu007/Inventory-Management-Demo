@@ -5,7 +5,7 @@ import {
   AlertCircle, Package, FileText, BarChart3
 } from 'lucide-react';
 import { format } from 'date-fns';
-import { axiosInstance } from '../../utils/axiosInstance';
+import { reportsApi } from '../../utils/reportsApi';
 import { ReportSkeleton } from '../../components/skeletons/ReportSkeleton';
 
 // Update types for new structure
@@ -48,14 +48,10 @@ const WeeklyConsumption = () => {
     setError(null);
 
     try {
-      const response = await axiosInstance.post('/api/stock/reports/weekly-consumption/', {
-        start_date: startDate,
-        end_date: endDate
-      });
-
-      setConsumptionData(response.data);
+      const response = await reportsApi.getWeeklyConsumptionReport(startDate, endDate);
+      setConsumptionData(response);
     } catch (error: any) {
-      setError(error?.response?.data?.message || error?.message || 'Failed to fetch consumption data');
+      setError(error?.message || 'Failed to fetch consumption data');
     } finally {
       setIsLoading(false);
     }

@@ -4,7 +4,6 @@ import {
   LogOut, FileText, Shield, Menu, X, Package,
   LayoutDashboard, PackageSearch, Factory, Droplet, ClipboardList
 } from 'lucide-react';
-import logo from '../assets/logo.png';
 
 import { useAuth } from '../contexts/AuthContext';
 import { usePermissions } from '../contexts/PermissionContext';
@@ -29,16 +28,6 @@ export const Header = () => {
     <header className="bg-primary dark:bg-gray-800 shadow-lg transition-colors border-b-2 border-primary-600 dark:border-primary-500">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          {/* Logo and Brand */}
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <img
-                src={logo}
-                alt="Nimmadhi Mattress Logo"
-                className="h-14 w-auto"
-              />
-            </div>
-          </div>
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center flex-1 justify-end">

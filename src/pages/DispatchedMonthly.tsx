@@ -4,7 +4,7 @@ import {
   Download, Calendar, Loader2, AlertCircle, RefreshCw,
   ArrowLeft, Package, Trash2, ChevronDown, ChevronUp
 } from 'lucide-react';
-import { makeApiRequest } from '../utils/api';
+import { reportsApi } from '../utils/reportsApi';
 import { format } from 'date-fns';
 import { useAuth } from '../contexts/AuthContext';
 import DeleteConfirmationDialog from '../components/DeleteConfirmationDialog';
@@ -51,15 +51,11 @@ const DispatchedMonthly = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const { axiosInstance } = await import('../utils/axiosInstance');
-      const response = await axiosInstance.post('/api/reports/production/monthly/', {
-        from_date: fromDate,
-        to_date: toDate
-      });
-      setSummary(Array.isArray(response?.data?.summary) ? response.data.summary : []);
-      setRecords(Array.isArray(response?.data?.items) ? response.data.items : []);
+      const response = await reportsApi.getMonthlyDispatchReport(fromDate, toDate);
+      setSummary(Array.isArray(response?.summary) ? response.summary : []);
+      setRecords(Array.isArray(response?.items) ? response.items : []);
     } catch (error: any) {
-      setError(error?.response?.data?.error || error?.message || 'Failed to fetch dispatch records');
+      setError(error?.message || 'Failed to fetch dispatch records');
       setSummary([]);
       setRecords([]);
     } finally {
@@ -108,20 +104,15 @@ const DispatchedMonthly = () => {
     setIsDeleting(true);
     setDeleteMessage(null);
     try {
-      const { axiosInstance } = await import('../utils/axiosInstance');
-      const response = await axiosInstance.post('/api/production/delete-push/', {
-        operation: 'DeletePushProduction',
-        id: deleteTarget.push_id,
-        username: user.username
-      });
-      if (response.data?.message?.includes('deleted successfully') || response.data?.message === 'Successfully deleted') {
-        setDeleteMessage({ type: 'success', text: response.data.message });
+      const response = await reportsApi.deletePushProduction(deleteTarget.push_id, user.username);
+      if (response.message?.includes('deleted') || response.message === 'Successfully deleted') {
+        setDeleteMessage({ type: 'success', text: response.message });
         setRecords(prev => prev.filter(r => r.push_id !== deleteTarget.push_id));
       } else {
-        setDeleteMessage({ type: 'error', text: response?.data?.message || 'Delete failed' });
+        setDeleteMessage({ type: 'error', text: response?.message || 'Delete failed' });
       }
     } catch (e: any) {
-      setDeleteMessage({ type: 'error', text: e?.response?.data?.message || e?.message || 'Delete failed' });
+      setDeleteMessage({ type: 'error', text: e?.message || 'Delete failed' });
     } finally {
       setIsDeleting(false);
       setDeleteTarget(null);

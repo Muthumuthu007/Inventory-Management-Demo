@@ -70,16 +70,12 @@ const DispatchedMonthlyGrouped = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const { axiosInstance } = await import('../utils/axiosInstance');
       const { from_date, to_date } = getMonthRange(selectedMonth);
-      const response = await axiosInstance.post('/api/reports/dispatch/monthly/grouped/', {
-        from_date,
-        to_date,
-      });
-      setData(response.data);
+      const response = await import('../utils/reportsApi').then(m => m.reportsApi.getMonthlyGroupedDispatchReport(from_date, to_date));
+      setData(response);
       setExpandedCategories(new Set());
     } catch (err: any) {
-      setError(err?.response?.data?.error || err?.message || 'Failed to fetch grouped dispatch records');
+      setError(err?.message || 'Failed to fetch grouped dispatch records');
       setData(null);
     } finally {
       setIsLoading(false);

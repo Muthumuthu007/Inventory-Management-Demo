@@ -4,7 +4,7 @@ import {
   Calendar, Loader2, AlertCircle, RefreshCw, ArrowLeft, User, Clock, FileText, ArrowUpDown, ArrowUp, ArrowDown,
   Plus, ArrowDownRight, ArrowUpRight, AlertTriangle, Box, Save, Package, Settings, ChevronDown, ChevronRight, Download
 } from 'lucide-react';
-import { axiosInstance } from '../../utils/axiosInstance';
+import { reportsApi } from '../../utils/reportsApi';
 import { format } from 'date-fns';
 import { useAuth } from '../../contexts/AuthContext';
 import * as XLSX from 'xlsx';
@@ -41,13 +41,11 @@ const DailyReport = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axiosInstance.post('/api/reports/normal/daily/', {
-        report_date: selectedDate
-      });
-      setReportData(response.data);
+      const response = await reportsApi.getDailyNormalReport(selectedDate);
+      setReportData(response);
     } catch (error: any) {
       console.error("Error fetching daily report:", error);
-      setError(error?.response?.data?.message || error?.message || 'Failed to fetch daily report data');
+      setError(error?.message || 'Failed to fetch daily report data');
     } finally {
       setIsLoading(false);
     }

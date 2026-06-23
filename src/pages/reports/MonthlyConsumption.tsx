@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import * as XLSX from 'xlsx';
-import { axiosInstance } from '../../utils/axiosInstance';
+import { reportsApi } from '../../utils/reportsApi';
 import { ReportSkeleton } from '../../components/skeletons/ReportSkeleton';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -313,12 +313,10 @@ const MonthlyConsumption = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axiosInstance.post('/api/reports/consumption/monthly/', {
-        month: selectedMonth,
-      });
-      setData(response.data);
+      const response = await reportsApi.getMonthlyConsumptionReport(selectedMonth);
+      setData(response);
     } catch (err: any) {
-      setError(err?.response?.data?.error || err?.message || 'Failed to fetch consumption data');
+      setError(err?.message || 'Failed to fetch consumption data');
     } finally {
       setIsLoading(false);
     }

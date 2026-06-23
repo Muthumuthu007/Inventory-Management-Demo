@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { authService } from '../utils/authService';
+import { authService } from '../services/authService';
 
 interface AuthUser {
   username: string;
@@ -13,8 +13,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isAdmin: boolean;
   permissions: string[];
-  login: (username: string) => void;
-  logout: () => void;
+  login: (username: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
   hasPermission: (permission: string) => boolean;
 }
 
@@ -30,36 +30,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     // Initialize state from authService on mount
-    const token = authService.getToken();
-    const username = authService.getUsername();
-    const isAuth = authService.isAuthenticated();
+    // Restore session from localStorage if available
+    const sessionRestored = authService.restoreSession();
 
-    if (token && username && isAuth) {
+    if (sessionRestored) {
+      const username = authService.getUsername();
       setUser({
-        username,
+        username: username || '',
         isAuthenticated: true,
         isAdmin: authService.isAdmin(),
         permissions: authService.getPermissions()
       });
-    } else if (!isAuth && token) {
-      // Token expired or invalid
-      authService.logout();
     }
   }, []);
 
-  const login = (username: string) => {
-    // This function is mainly for updating the context state
-    // The actual login API call happens in Login.tsx via authService
+  const login = async (username: string, password: string) => {
+    // Call modified authService which validates credentials client-side
+    // and stores session in localStorage
+    const response = await authService.login(username, password);
+    
+    // Update context state after successful login
     setUser({
-      username,
+      username: response.user.username,
       isAuthenticated: true,
       isAdmin: authService.isAdmin(),
       permissions: authService.getPermissions()
     });
   };
 
-  const logout = () => {
-    authService.logout();
+  const logout = async () => {
+    // Call authService logout which clears localStorage
+    await authService.logout();
+    
+    // Update context state
     setUser({
       username: '',
       isAuthenticated: false,

@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import {
   Trash2, Users, Key, Eye, EyeOff, Search, AlertCircle,
-  Loader2, CheckCircle, UserPlus, Menu, X, Shield, Lock
+  Loader2, CheckCircle, UserPlus, Menu, X, Shield, Lock, RotateCcw
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../utils/axiosInstance';
+import { mockApi } from '../services/mockApi';
 import { AdminSkeleton } from '../components/skeletons/AdminSkeleton';
 
 interface User {
@@ -43,6 +45,7 @@ const AVAILABLE_PERMISSIONS = [
 ];
 
 const Admin = () => {
+  const navigate = useNavigate();
   const [selectedSection, setSelectedSection] = useState<string>('users');
   const [searchQuery, setSearchQuery] = useState('');
   const [users, setUsers] = useState<User[]>([]);
@@ -81,13 +84,16 @@ const Admin = () => {
   const [viewUsersAdminUsername, setViewUsersAdminUsername] = useState('');
   const [viewUsersAdminPassword, setViewUsersAdminPassword] = useState('');
   const [showViewUsersAdminPassword, setShowViewUsersAdminPassword] = useState(false);
+  const [showDemoResetConfirm, setShowDemoResetConfirm] = useState(false);
+  const [isResettingDemo, setIsResettingDemo] = useState(false);
 
   const sections = [
     { id: 'transactions', label: 'Delete Transaction', icon: Trash2 },
     { id: 'users', label: 'View Users', icon: Users },
     { id: 'password', label: 'Change Password', icon: Key },
     { id: 'permissions', label: 'Update Permissions', icon: Shield },
-    { id: 'create', label: 'Create User', icon: UserPlus }
+    { id: 'create', label: 'Create User', icon: UserPlus },
+    { id: 'reset', label: 'Reset Demo Data', icon: RotateCcw }
   ];
 
   const fetchUsers = async () => {
@@ -104,6 +110,19 @@ const Admin = () => {
       console.error('Error fetching users:', error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleDemoReset = async () => {
+    setIsResettingDemo(true);
+    setError(null);
+    try {
+      await mockApi.resetDemoData();
+      // Redirect to login page after reset
+      navigate('/login');
+    } catch (error: any) {
+      setError(error?.message || 'Failed to reset demo data');
+      setIsResettingDemo(false);
     }
   };
 
@@ -965,6 +984,94 @@ const Admin = () => {
                   {isUpdatingPermissions ? 'Updating Permissions...' : 'Update Permissions'}
                 </button>
               </form>
+            </div>
+          )}
+
+          {selectedSection === 'reset' && (
+            <div className="bg-white dark:bg-gray-800 rounded-lg transition-colors">
+              <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">Reset Demo Data</h2>
+              
+              <div className="bg-amber-50 dark:bg-amber-900/30 border-l-4 border-amber-400 p-4 mb-6">
+                <div className="flex">
+                  <AlertCircle className="h-5 w-5 text-amber-400 mr-2 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm text-amber-700 dark:text-amber-300 font-medium">Warning: This action cannot be undone</p>
+                    <p className="text-sm text-amber-600 dark:text-amber-400 mt-1">
+                      Resetting demo data will clear all stored data including inventory changes, production records, 
+                      GRN entries, and dispatch records. The application will be restored to its initial demo state.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {error && (
+                <div className="mb-4 bg-red-50 border-l-4 border-red-400 p-4">
+                  <div className="flex items-start justify-between">
+                    <div className="flex">
+                      <AlertCircle className="h-5 w-5 text-red-400 mr-2" />
+                      <p className="text-sm text-red-700">{error}</p>
+                    </div>
+                    <button
+                      onClick={() => setError(null)}
+                      className="text-red-400 hover:text-red-600"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {!showDemoResetConfirm ? (
+                <button
+                  onClick={() => setShowDemoResetConfirm(true)}
+                  className="w-full bg-red-600 text-white px-4 py-3 rounded-md hover:bg-red-700 flex items-center justify-center font-medium"
+                >
+                  <RotateCcw className="h-5 w-5 mr-2" />
+                  Reset All Demo Data
+                </button>
+              ) : (
+                <div className="border-2 border-red-300 dark:border-red-700 rounded-lg p-4 bg-red-50 dark:bg-red-900/20">
+                  <p className="text-sm text-red-700 dark:text-red-300 mb-4 font-medium">
+                    Are you sure you want to reset all demo data? You will be logged out and redirected to the login page.
+                  </p>
+                  <div className="flex space-x-3">
+                    <button
+                      onClick={handleDemoReset}
+                      disabled={isResettingDemo}
+                      className="flex-1 bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isResettingDemo ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Resetting...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle className="h-4 w-4 mr-2" />
+                          Yes, Reset Data
+                        </>
+                      )}
+                    </button>
+                    <button
+                      onClick={() => setShowDemoResetConfirm(false)}
+                      disabled={isResettingDemo}
+                      className="flex-1 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-md hover:bg-gray-300 dark:hover:bg-gray-500 flex items-center justify-center"
+                    >
+                      <X className="h-4 w-4 mr-2" />
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Demo Credentials</h3>
+                <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                  <p><span className="font-medium">Admin:</span> admin / demo123</p>
+                  <p><span className="font-medium">Manager:</span> manager / demo123</p>
+                  <p><span className="font-medium">Store:</span> store / demo123</p>
+                </div>
+              </div>
             </div>
           )}
 

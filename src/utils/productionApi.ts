@@ -1,4 +1,4 @@
-import { apiClient } from './api';
+import { mockApi } from '../services/mockApi';
 
 // Types
 export interface ProductionRecord {
@@ -22,95 +22,158 @@ import { ProductionResponse } from '../types/index';
 
 // Production API wrappers
 export const productionApi = {
-    create: (data: Omit<ProductionRecord, 'id'>) => {
-        return apiClient.post<ProductionResponse>('/api/production/create/', {
-            operation: 'CreateProduction',
-            ...data
-        });
+    /**
+     * Create production record
+     * Uses mockApi for demo mode
+     */
+    create: async (data: Omit<ProductionRecord, 'id'>) => {
+        const productionRecord = {
+            ...data,
+            id: mockApi.generateId('PROD'),
+            createdAt: new Date().toISOString(),
+        };
+        await mockApi.createProductionRecord(productionRecord as any);
+        return { data: { message: 'Production record created successfully', status: 'success' } };
     },
 
-    update: (data: ProductionRecord) => {
-        return apiClient.post<ProductionResponse>('/api/production/update/', {
-            operation: 'UpdateProduction',
-            ...data
-        });
+    /**
+     * Update production record
+     * Uses mockApi for demo mode
+     */
+    update: async (data: ProductionRecord) => {
+        if (!data.id) {
+            throw new Error('Production ID is required for update');
+        }
+        await mockApi.updateProduction(data.id, data);
+        return { data: { message: 'Production record updated successfully', status: 'success' } };
     },
 
-    alter: (data: any) => {
-        return apiClient.post<ProductionResponse>('/api/production/alter/', {
-            operation: 'AlterProduction',
-            ...data
-        });
+    /**
+     * Alter production record (legacy method, maps to update)
+     * Uses mockApi for demo mode
+     */
+    alter: async (data: any) => {
+        if (!data.id) {
+            throw new Error('Production ID is required for alter');
+        }
+        await mockApi.updateProduction(data.id, data);
+        return { data: { message: 'Production record altered successfully', status: 'success' } };
     },
 
-    updateDetails: (data: any) => {
-        return apiClient.post<ProductionResponse>('/api/production/update-details/', {
-            operation: 'UpdateProductionDetails',
-            ...data
-        });
+    /**
+     * Update production details (maps to update)
+     * Uses mockApi for demo mode
+     */
+    updateDetails: async (data: any) => {
+        if (!data.id) {
+            throw new Error('Production ID is required for update details');
+        }
+        await mockApi.updateProduction(data.id, data);
+        return { data: { message: 'Production details updated successfully', status: 'success' } };
     },
 
-    list: (username: string, filters?: any) => {
-        return apiClient.post('/api/production/list/', {
-            username: username,
-            ...filters
-        });
+    /**
+     * List production records with optional filters
+     * Uses mockApi for demo mode
+     */
+    list: async (username: string, filters?: any) => {
+        const startDate = filters?.start_date || filters?.startDate;
+        const endDate = filters?.end_date || filters?.endDate;
+        const production = await mockApi.getProduction(startDate, endDate);
+        return { data: production };
     },
 
-    push: (data: { product_id: string; quantity: number; username: string; production_cost_per_unit: number }) => {
-        return apiClient.post<ProductionResponse>('/api/production/push/', data);
+    /**
+     * Create production with material consumption
+     * Uses mockApi for demo mode
+     */
+    push: async (data: { product_id: string; quantity: number; username: string; production_cost_per_unit: number }) => {
+        const result = await mockApi.createProduction(
+            data.product_id,
+            data.quantity,
+            data.username,
+            data.production_cost_per_unit
+        );
+        return { data: result };
     },
 
-    getDailyDispatch: (date: string) => {
-        return apiClient.post('/api/reports/production/list-of-undo/', {
-            date
-        });
+    /**
+     * Get daily production records for undo functionality
+     * Uses mockApi for demo mode
+     */
+    getDailyDispatch: async (date: string) => {
+        const result = await mockApi.getProductionHistory(date);
+        return { data: result };
     },
 
-    undo: (data: { push_id: string; username: string }) => {
-        return apiClient.post<ProductionResponse>('/api/production/undo/', data);
+    /**
+     * Undo production - restores consumed materials
+     * Uses mockApi for demo mode
+     */
+    undo: async (data: { push_id: string; username: string }) => {
+        const result = await mockApi.undoProduction(data.push_id, data.username);
+        return { data: result };
     },
 
-    dailyReport: (date: string) => {
-        return apiClient.post('/api/production/daily/', {
-            operation: 'GetDailyProduction',
-            date
-        });
+    /**
+     * Get daily production report
+     * Uses mockApi for demo mode
+     * Note: Full report implementation pending in mockApi
+     */
+    dailyReport: async (date: string) => {
+        const production = await mockApi.getProduction(date, date);
+        return { data: production };
     },
 
-    weeklyReport: (startDate: string, endDate: string) => {
-        return apiClient.post('/api/production/weekly/', {
-            operation: 'GetWeeklyProduction',
-            start_date: startDate,
-            end_date: endDate
-        });
+    /**
+     * Get weekly production report
+     * Uses mockApi for demo mode
+     * Note: Full report implementation pending in mockApi
+     */
+    weeklyReport: async (startDate: string, endDate: string) => {
+        const production = await mockApi.getProduction(startDate, endDate);
+        return { data: production };
     },
 
-    monthlyReport: (month: string) => {
-        return apiClient.post('/api/production/monthly/', {
-            operation: 'GetMonthlyProduction',
-            month
-        });
+    /**
+     * Get monthly production report
+     * Uses mockApi for demo mode
+     * Note: Full report implementation pending in mockApi
+     */
+    monthlyReport: async (month: string) => {
+        // Parse month string (e.g., "2024-01") to get start and end dates
+        const [year, monthNum] = month.split('-');
+        const startDate = `${year}-${monthNum}-01`;
+        const endDate = new Date(parseInt(year), parseInt(monthNum), 0).toISOString().split('T')[0];
+        const production = await mockApi.getProduction(startDate, endDate);
+        return { data: production };
     },
 
     // Admin only endpoints
-    delete: (id: string) => {
-        return apiClient.post<ProductionResponse>('/api/production/delete/', {
-            operation: 'DeleteProduction',
-            id
-        });
+    /**
+     * Delete production record
+     * Uses mockApi for demo mode
+     */
+    delete: async (id: string) => {
+        await mockApi.removeProduction(id);
+        return { data: { message: 'Production record deleted successfully', status: 'success' } };
     },
 
-    deletePush: (id: string) => {
-        return apiClient.post<ProductionResponse>('/api/production/delete-push/', {
-            operation: 'DeletePushProduction',
-            id
-        });
+    /**
+     * Delete push production (maps to removeProduction)
+     * Uses mockApi for demo mode
+     */
+    deletePush: async (id: string) => {
+        await mockApi.removeProduction(id);
+        return { data: { message: 'Push production deleted successfully', status: 'success' } };
     },
 
-    deleteProduct: (productId: string) => {
-        return apiClient.post<ProductionResponse>('/api/stock/products/delete/', {
-            product_id: productId
-        });
+    /**
+     * Delete product
+     * Uses mockApi for demo mode
+     */
+    deleteProduct: async (productId: string) => {
+        await mockApi.removeProduct(productId);
+        return { data: { message: 'Product deleted successfully', status: 'success' } };
     }
 };

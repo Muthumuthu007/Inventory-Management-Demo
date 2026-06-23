@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import GroupTree from '../components/GroupTree';
-import { axiosInstance } from '../utils/axiosInstance';
+import { reportsApi } from '../utils/reportsApi';
 import { Plus, ArrowUpDown, Save, Download } from 'lucide-react';
 import { NewProductForm } from '../components/NewProductForm';
 import { useInventory } from '../hooks/useInventory';
@@ -35,16 +35,15 @@ const Inventory = () => {
       const payload = {
         username: user.username
       };
-      const response = await axiosInstance.post('/api/stock/closing-stock/', payload);
-      const res = response.data;
+      const response = await reportsApi.saveClosingStock(payload);
 
-      if (res && res.message) {
+      if (response && response.message) {
         setClosingStockSummary({
-          message: res.message,
-          date: res.date,
-          timestamp: res.timestamp,
-          aggregate_closing_qty: res.aggregate_closing_qty,
-          aggregate_closing_amount: res.aggregate_closing_amount
+          message: response.message,
+          date: format(new Date(), 'yyyy-MM-dd'),
+          timestamp: new Date().toISOString(),
+          aggregate_closing_qty: inventory?.reduce((sum: number, item: any) => sum + (item.quantity || 0), 0) || 0,
+          aggregate_closing_amount: inventory?.reduce((sum: number, item: any) => sum + ((item.quantity || 0) * (item.cost || 0)), 0) || 0
         });
         setShowClosingStockSummary(true);
         // Mark closing stock as saved in localStorage

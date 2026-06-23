@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, Download, Loader2, RefreshCw, ArrowLeft, AlertCircle, FileText, BarChart3 } from 'lucide-react';
 import { format } from 'date-fns';
-import { axiosInstance } from '../../utils/axiosInstance';
+import { reportsApi } from '../../utils/reportsApi';
 import * as XLSX from 'xlsx';
 import { ReportSkeleton } from '../../components/skeletons/ReportSkeleton';
 
@@ -18,10 +18,8 @@ const MonthlyInward = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axiosInstance.post('/api/reports/inward/monthly/', {
-        month: selectedMonth
-      });
-      setReportData(response.data);
+      const response = await reportsApi.getMonthlyInwardReport(selectedMonth);
+      setReportData(response);
     } catch (error: any) {
       setError(error?.message || 'Failed to fetch monthly inward report');
     } finally {

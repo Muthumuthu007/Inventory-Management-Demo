@@ -5,7 +5,7 @@ import {
   AlertCircle, TrendingDown, Package, FileText, BarChart3
 } from 'lucide-react';
 import { format } from 'date-fns';
-import { axiosInstance } from '../../utils/axiosInstance';
+import { reportsApi } from '../../utils/reportsApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { ReportSkeleton } from '../../components/skeletons/ReportSkeleton';
 
@@ -68,16 +68,10 @@ const DailyConsumption = () => {
     setError(null);
 
     try {
-      const response = await axiosInstance.post(
-        '/api/stock/reports/consumption-summary/',
-        {
-          report_date: selectedDate
-        }
-      );
-
-      setConsumptionData(response.data);
+      const response = await reportsApi.getDailyConsumptionReport(selectedDate);
+      setConsumptionData(response);
     } catch (error: any) {
-      setError(error?.response?.data?.message || error?.message || 'Failed to fetch consumption data');
+      setError(error?.message || 'Failed to fetch consumption data');
     } finally {
       setIsLoading(false);
     }

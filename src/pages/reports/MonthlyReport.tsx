@@ -4,7 +4,7 @@ import {
   FileText, Download, Calendar, Loader2, AlertCircle, RefreshCw,
   ArrowLeft, Package, ArrowUp, ArrowDown, ArrowUpDown, ChevronDown, ChevronRight
 } from 'lucide-react';
-import { axiosInstance } from '../../utils/axiosInstance';
+import { reportsApi } from '../../utils/reportsApi';
 import { format } from 'date-fns';
 import { useAuth } from '../../contexts/AuthContext';
 import * as XLSX from 'xlsx';
@@ -32,13 +32,11 @@ const MonthlyReport = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axiosInstance.post('/api/reports/normal/monthly/', {
-        month: selectedMonth
-      });
-      setReportData(response.data);
+      const response = await reportsApi.getMonthlyNormalReport(selectedMonth);
+      setReportData(response);
     } catch (error: any) {
       console.error("Error fetching monthly report:", error);
-      setError(error?.response?.data?.message || error?.message || 'Failed to fetch monthly report');
+      setError(error?.message || 'Failed to fetch monthly report');
     } finally {
       setIsLoading(false);
     }

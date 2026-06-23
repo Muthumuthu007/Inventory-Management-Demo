@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { axiosInstance } from '../../utils/axiosInstance';
+import { reportsApi } from '../../utils/reportsApi';
 import { FileSpreadsheet, Loader2, ArrowLeft, Download } from 'lucide-react';
 import { format, parse, getDaysInMonth } from 'date-fns';
 import * as XLSX from 'xlsx';
@@ -40,13 +40,9 @@ const MonthlyInwardGrid = () => {
     setData(null);
 
     try {
-      console.log("Making request to: /api/reports/inward/monthly-grid/");
-      const response = await axiosInstance.post('/api/reports/inward/monthly-grid/', {
-        operation: "GetMonthlyInwardGrid",
-        month: month
-      });
-
-      setData(response.data);
+      console.log("Making request to mock reportsApi.getMonthlyInwardGrid");
+      const response = await reportsApi.getMonthlyInwardGrid(month);
+      setData(response);
     } catch (err: any) {
       console.error("Error fetching report:", err);
       setError(err.message || 'Failed to fetch report');

@@ -1,64 +1,115 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
-import { authService } from './authService';
+/**
+ * Mock Axios Instance for Demo Mode
+ * 
+ * This module replaces the real axios instance with a mock implementation
+ * that routes all API calls through our mockApi service.
+ * 
+ * This enables the demo application to function fully without a backend.
+ */
 
-// Use the environment variable or fallback
-// Use the environment variable or fallback
-const API_BASE_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_BASE_URL || 'https://d3tat64zqbamt7.cloudfront.net');
+import { apiClient } from './api';
 
-export const axiosInstance = axios.create({
-    baseURL: API_BASE_URL,
+/**
+ * Mock axios instance that mimics the real axios interface
+ * All requests are routed through apiClient which uses mockApi
+ */
+export const axiosInstance = {
+  /**
+   * POST request - routes to apiClient.post
+   */
+  post: async <T = any>(url: string, data?: any, _config?: any): Promise<{ data: T; status: number; statusText: string }> => {
+    try {
+      const response = await apiClient.post<T>(url, data);
+      return response;
+    } catch (error) {
+      // Wrap error in axios-like format
+      const axiosError = {
+        response: {
+          data: { message: error instanceof Error ? error.message : 'Unknown error' },
+          status: 500,
+          statusText: 'Error'
+        },
+        message: error instanceof Error ? error.message : 'Unknown error'
+      };
+      throw axiosError;
+    }
+  },
+
+  /**
+   * GET request - routes to apiClient.get
+   */
+  get: async <T = any>(url: string, _config?: any): Promise<{ data: T; status: number; statusText: string }> => {
+    try {
+      const response = await apiClient.get<T>(url);
+      return response;
+    } catch (error) {
+      const axiosError = {
+        response: {
+          data: { message: error instanceof Error ? error.message : 'Unknown error' },
+          status: 500,
+          statusText: 'Error'
+        },
+        message: error instanceof Error ? error.message : 'Unknown error'
+      };
+      throw axiosError;
+    }
+  },
+
+  /**
+   * PUT request - mock implementation
+   */
+  put: async <T = any>(url: string, data?: any, _config?: any): Promise<{ data: T; status: number; statusText: string }> => {
+    // Route PUT as POST with update semantics
+    return axiosInstance.post<T>(url, data);
+  },
+
+  /**
+   * DELETE request - mock implementation
+   */
+  delete: async <T = any>(url: string, _config?: any): Promise<{ data: T; status: number; statusText: string }> => {
+    // Route DELETE as POST with delete semantics
+    return axiosInstance.post<T>(url, { _method: 'DELETE' });
+  },
+
+  /**
+   * PATCH request - mock implementation
+   */
+  patch: async <T = any>(url: string, data?: any, _config?: any): Promise<{ data: T; status: number; statusText: string }> => {
+    // Route PATCH as POST with update semantics
+    return axiosInstance.post<T>(url, data);
+  },
+
+  // Add interceptors as no-ops for compatibility
+  interceptors: {
+    request: {
+      use: (_onFulfilled?: any, _onRejected?: any) => 0,
+      eject: (_id: number) => {}
+    },
+    response: {
+      use: (_onFulfilled?: any, _onRejected?: any) => 0,
+      eject: (_id: number) => {}
+    }
+  },
+
+  // Default config for compatibility
+  defaults: {
+    baseURL: '',
     headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
+      common: {},
+      post: { 'Content-Type': 'application/json' },
+      get: {},
+      put: { 'Content-Type': 'application/json' },
+      delete: {},
+      patch: { 'Content-Type': 'application/json' }
     },
     timeout: 60000
-});
+  }
+};
 
-// Request Interceptor
-axiosInstance.interceptors.request.use(
-    (config: InternalAxiosRequestConfig) => {
-        const token = authService.getToken();
+/**
+ * Create instance factory for compatibility
+ */
+export const create = (_config?: any) => axiosInstance;
 
-        // Check if the request is for a protected route
-        // We can either check the URL or just attach token if it exists
-        // The user requirement says: "Token must be sent on every protected API call."
-        // It's safer to send it if we have it, unless it's explicitly an unprotected route that might reject it.
-        // However, typically sending a Bearer token to a public endpoint is fine.
-
-        if (token) {
-            config.headers.Authorization = `Bearer ${token}`;
-        }
-
-        // "Username should NOT be sent from frontend anymore" - OLD REQUIREMENT
-        // New requirement: Some endpoints (like Create Product) DO require username.
-        // Removing the code that strips it.
-        /*
-        if (config.data && typeof config.data === 'object' && 'username' in config.data) {
-            // Create a copy to avoid mutating the original object if it's used elsewhere
-            const { username, ...rest } = config.data;
-            config.data = rest;
-        }
-        */
-
-        return config;
-    },
-    (error) => {
-        return Promise.reject(error);
-    }
-);
-
-// Response Interceptor
-axiosInstance.interceptors.response.use(
-    (response) => {
-        return response;
-    },
-    (error: AxiosError) => {
-        if (error.response?.status === 401) {
-            // Token expired or invalid
-            authService.clearAuthSession();
-            // Redirect to login
-            window.location.href = '/login';
-        }
-        return Promise.reject(error);
-    }
-);
+// Default export for compatibility with axios import patterns
+export default axiosInstance;

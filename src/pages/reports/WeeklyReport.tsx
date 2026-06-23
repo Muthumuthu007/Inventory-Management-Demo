@@ -5,7 +5,7 @@ import {
   ArrowLeft, Package, Clock, User, ArrowDownRight, ArrowUpRight,
   AlertTriangle, Plus, Save, Box, Settings, ArrowUp, ArrowDown, ChevronDown, ChevronRight
 } from 'lucide-react';
-import { axiosInstance } from '../../utils/axiosInstance';
+import { reportsApi } from '../../utils/reportsApi';
 import { format, parse } from 'date-fns';
 import { useAuth } from '../../contexts/AuthContext';
 import * as XLSX from 'xlsx';
@@ -43,19 +43,16 @@ const WeeklyReport = () => {
     setError(null);
 
     try {
-      const response = await axiosInstance.post('/api/reports/normal/weekly/', {
-        start_date: startDate,
-        end_date: endDate
-      });
+      const response = await reportsApi.getWeeklyNormalReport(startDate, endDate);
 
-      if (!response.data || !response.data.items || response.data.items.length === 0) {
+      if (!response || !response.items || response.items.length === 0) {
         throw new Error('No data found for the selected date range');
       }
 
-      setReportData(response.data);
+      setReportData(response);
     } catch (error: any) {
       console.error('Error fetching report:', error);
-      setError(error?.response?.data?.message || error?.message || 'Failed to fetch weekly report data');
+      setError(error?.message || 'Failed to fetch weekly report data');
     } finally {
       setIsLoading(false);
     }

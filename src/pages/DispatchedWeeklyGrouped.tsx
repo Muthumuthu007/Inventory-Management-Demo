@@ -64,15 +64,11 @@ const DispatchedWeeklyGrouped = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const { axiosInstance } = await import('../utils/axiosInstance');
-      const response = await axiosInstance.post('/api/reports/dispatch/weekly/grouped/', {
-        from_date: fromDate,
-        to_date: toDate,
-      });
-      setData(response.data);
+      const response = await import('../utils/reportsApi').then(m => m.reportsApi.getWeeklyGroupedDispatchReport(fromDate, toDate));
+      setData(response);
       setExpandedCategories(new Set());
     } catch (err: any) {
-      setError(err?.response?.data?.error || err?.message || 'Failed to fetch grouped dispatch records');
+      setError(err?.message || 'Failed to fetch grouped dispatch records');
       setData(null);
     } finally {
       setIsLoading(false);

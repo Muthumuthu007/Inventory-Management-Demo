@@ -47,30 +47,18 @@ const Login = () => {
     setErrors(prev => ({ ...prev, auth: '' }));
 
     try {
-      const response = await authService.loginWithCredentials({
-        username: formData.username,
-        password: formData.password
-      });
+      // AuthContext's login now handles the full authentication flow
+      // including calling authService and updating localStorage
+      await login(formData.username, formData.password);
 
-      if (response?.token) {
-        // storage is already handled in authService.loginWithCredentials
-        // we just update the context
-        login(response.username);
-
-        // Check if admin based on the newly stored permissions
-        // Redirect to the first allowed route based on permissions
-        const redirectPath = getFirstAllowedRoute(response.permissions || [], authService.isAdmin());
-        navigate(redirectPath);
-      } else {
-        setErrors(prev => ({
-          ...prev,
-          auth: response?.message || 'Invalid username or password'
-        }));
-      }
+      // After successful login, redirect to the first allowed route based on permissions
+      const permissions = authService.getPermissions();
+      const redirectPath = getFirstAllowedRoute(permissions, authService.isAdmin());
+      navigate(redirectPath);
     } catch (error: any) {
       setErrors(prev => ({
         ...prev,
-        auth: error.response?.data?.message || 'Invalid username or password'
+        auth: error?.message || 'Invalid username or password'
       }));
     } finally {
       setIsLoading(false);
